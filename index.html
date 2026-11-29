@@ -1,0 +1,557 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>미디어팀 체크리스트</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700&display=swap" rel="stylesheet" />
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+  <style>
+    body { font-family: 'Noto Sans KR', system-ui, sans-serif; }
+    dialog::backdrop { background: rgba(15, 23, 42, 0.45); }
+  </style>
+</head>
+<body class="bg-slate-100 text-slate-800 min-h-screen">
+  <div class="max-w-4xl mx-auto px-4 py-6 sm:py-10">
+
+    <!-- 헤더 + 전체 진행률 -->
+    <header class="mb-5">
+      <div class="flex items-center justify-between gap-2">
+        <p class="text-sm font-medium text-indigo-600">미디어팀 · 12월 일정</p>
+        <span id="conn" class="text-xs text-slate-400">● 연결 중…</span>
+      </div>
+      <h1 class="text-2xl sm:text-3xl font-bold text-slate-900 mt-1">미디어팀 체크리스트</h1>
+      <div class="mt-4 bg-white rounded-2xl border border-slate-200 p-4 shadow-sm">
+        <div class="flex items-end justify-between">
+          <span class="text-sm text-slate-500">전체 완성률</span>
+          <span id="progressText" class="text-sm font-semibold text-slate-700"></span>
+        </div>
+        <div class="mt-2 h-2.5 rounded-full bg-slate-100 overflow-hidden">
+          <div id="progressBar" class="h-full bg-emerald-500 rounded-full transition-all duration-500" style="width:0%"></div>
+        </div>
+      </div>
+    </header>
+
+    <!-- 도구 모음: 검색 / 필터 / 정렬 / 추가 -->
+    <section class="mb-3 flex flex-col gap-3">
+      <div class="flex gap-2">
+        <input id="search" type="search" placeholder="일정 또는 담당자 이름 검색"
+          class="flex-1 min-w-0 rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-400" />
+        <button id="addBtn"
+          class="shrink-0 rounded-xl bg-indigo-600 px-4 py-2 text-sm font-semibold text-white hover:bg-indigo-700 active:scale-[0.98] transition">
+          + 일정 추가
+        </button>
+      </div>
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <div id="filterTabs" class="flex flex-wrap gap-1 bg-white rounded-xl border border-slate-200 p-1"></div>
+        <select id="sortSelect"
+          class="rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-400">
+          <option value="due">날짜순</option>
+          <option value="created">등록순</option>
+        </select>
+      </div>
+    </section>
+
+    <!-- 일정 표 -->
+    <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+      <!-- 열 제목 (PC에서만 표시) -->
+      <div id="tableHead" class="hidden md:flex items-center gap-3 px-4 py-2.5 bg-slate-50 border-b border-slate-200 text-xs font-semibold text-slate-500"></div>
+      <div id="list" class="divide-y divide-slate-100"></div>
+      <p id="empty" class="hidden text-center text-slate-400 py-12 text-sm">해당하는 일정이 없어요.</p>
+    </div>
+
+    <footer class="mt-6 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-400">
+      <span>체크하면 모든 팀원 화면에 바로 반영돼요.</span>
+      <button id="exportBtn" class="rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-slate-500 hover:bg-slate-50">백업 내보내기 (JSON)</button>
+    </footer>
+  </div>
+
+  <!-- 일정 추가/수정 모달 -->
+  <dialog id="taskDialog" class="w-[calc(100%-2rem)] max-w-md rounded-2xl p-0 shadow-xl">
+    <form id="taskForm" class="p-5 flex flex-col gap-3">
+      <h2 id="dialogTitle" class="text-lg font-bold text-slate-900">일정 추가</h2>
+      <label class="flex flex-col gap-1 text-sm">
+        <span class="font-medium text-slate-600">일정 이름 <span class="text-rose-500">*</span></span>
+        <input name="title" required placeholder="예: 찬양의 밤 오프닝 영상"
+          class="rounded-lg border border-slate-300 px-3 py-2 focus:outline-none focus:ring-2 focus:ring-indigo-400" />
+      </label>
+      <div class="grid grid-cols-2 gap-3">
+        <label class="flex flex-col gap-1 text-sm">
+          <span class="font-medium text-slate-600">정 (주담당)</span>
+          <input name="main" placeholder="이름"
+            class="rounded-lg border border-slate-300 px-3 py-2 focus:outline-none focus:ring-2 focus:ring-indigo-400" />
+        </label>
+        <label class="flex flex-col gap-1 text-sm">
+          <span class="font-medium text-slate-600">부 (보조)</span>
+          <input name="sub" placeholder="이름"
+            class="rounded-lg border border-slate-300 px-3 py-2 focus:outline-none focus:ring-2 focus:ring-indigo-400" />
+        </label>
+      </div>
+      <div class="grid grid-cols-2 gap-3">
+        <label class="flex flex-col gap-1 text-sm">
+          <span class="font-medium text-slate-600">날짜 / 마감</span>
+          <input name="due" type="date"
+            class="rounded-lg border border-slate-300 px-3 py-2 focus:outline-none focus:ring-2 focus:ring-indigo-400" />
+        </label>
+        <label class="flex flex-col gap-1 text-sm">
+          <span class="font-medium text-slate-600">날짜 메모</span>
+          <input name="due_note" placeholder="예: 12월 내 마무리"
+            class="rounded-lg border border-slate-300 px-3 py-2 focus:outline-none focus:ring-2 focus:ring-indigo-400" />
+        </label>
+      </div>
+      <div class="flex items-center justify-between gap-2 pt-2">
+        <button type="button" id="deleteBtn" class="rounded-lg px-3 py-2 text-sm text-rose-600 hover:bg-rose-50">삭제</button>
+        <div class="flex gap-2">
+          <button type="button" id="cancelBtn" class="rounded-lg px-4 py-2 text-sm text-slate-600 hover:bg-slate-100">취소</button>
+          <button type="submit" class="rounded-lg bg-indigo-600 px-4 py-2 text-sm font-semibold text-white hover:bg-indigo-700">저장</button>
+        </div>
+      </div>
+    </form>
+  </dialog>
+
+  <script>
+    // ===== Supabase 설정 =====
+    // Supabase 대시보드 > Project Settings > API 에서 복사해 넣으세요.
+    // 비워두면 이 브라우저에만 저장되는 "로컬 모드"로 동작합니다.
+    const SUPABASE_URL = '';
+    const SUPABASE_ANON_KEY = '';
+
+    // ===== 진행 단계 (DB 컬럼명과 동일) =====
+    const STAGES = [
+      { key: 'plan', label: '기획' },
+      { key: 'progress', label: '진행' },
+      { key: 'revise', label: '수정' },
+      { key: 'done', label: '완성' },
+    ];
+
+    // 로컬 모드에서 쓰는 기본 일정 (schema.sql 초기 데이터와 동일)
+    const DEFAULT_TASKS = [
+      { title: '찬양의 밤 오프닝 영상' },
+      { title: '찬양의 밤 중간영상' },
+      { title: '연간계획표', main: '박시은s' },
+      { title: '임원수첩 사진 (주소록 사진 · 요청자)', main: '서연' },
+      { title: '성도교제밤 오프닝 영상', main: '박민빛', due: '2026-12-05', due_note: '토요일까지 (사진)' },
+      { title: '성도교제밤 중간영상', main: '남은솔s', sub: '김해성b' },
+      { title: '성도교제밤 포토존 운영 계획안 (디자인)', main: '심희현s', due: '2026-12-24' },
+      { title: '전체임원수련회 사진 촬영', main: '김문기b', due: '2026-12-26' },
+      { title: '모두회 기사 작성', main: '남은솔s', due: '2026-12-27' },
+      { title: '갈릴리 학교 졸업식 사진 촬영 및 기사', due: '2026-12-27' },
+      { title: '1월 대전도집회 홍보영상 1', due: '2026-12-31', due_note: '12월 내 마무리' },
+      { title: '1월 대전도집회 홍보영상 2', due: '2026-12-31', due_note: '12월 내 마무리' },
+    ];
+
+    // ===== 유틸 =====
+    function uid() {
+      return Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+    }
+
+    // XSS 방지용 HTML 이스케이프
+    function esc(str) {
+      return String(str ?? '').replace(/[&<>"']/g, (c) => ({
+        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;',
+      }[c]));
+    }
+
+    function pad(n) { return String(n).padStart(2, '0'); }
+
+    // "2026-12-24" → "12/24(목)"
+    function fmtDate(ymd) {
+      const [y, m, d] = ymd.split('-').map(Number);
+      const day = '일월화수목금토'[new Date(y, m - 1, d).getDay()];
+      return `${m}/${d}(${day})`;
+    }
+
+    // 오늘 기준 남은 일수
+    function daysLeft(ymd) {
+      const [y, m, d] = ymd.split('-').map(Number);
+      const now = new Date();
+      const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+      return Math.round((new Date(y, m - 1, d) - today) / 86400000);
+    }
+
+    // 빈 값 보정
+    function normalize(t) {
+      const row = {
+        id: t.id,
+        title: t.title || '',
+        main: t.main || '',
+        sub: t.sub || '',
+        due: t.due || null,
+        due_note: t.due_note || '',
+        created_at: t.created_at,
+      };
+      STAGES.forEach((s) => { row[s.key] = !!t[s.key]; });
+      return row;
+    }
+
+    // ===== 데이터 저장소 (Supabase 또는 localStorage) =====
+    const useRemote = !!(SUPABASE_URL && SUPABASE_ANON_KEY && window.supabase);
+    const db = useRemote ? window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY) : null;
+    const LOCAL_KEY = 'midea-checklist-v2';
+
+    const store = {
+      async loadAll() {
+        if (useRemote) {
+          const { data, error } = await db.from('tasks').select('*').order('created_at');
+          if (error) throw error;
+          return data.map(normalize);
+        }
+        try {
+          const raw = localStorage.getItem(LOCAL_KEY);
+          if (raw) return JSON.parse(raw).map(normalize);
+        } catch (e) { /* 저장소 접근 불가 시 기본값 사용 */ }
+        const base = Date.now();
+        return DEFAULT_TASKS.map((t, i) => normalize({
+          ...t, id: uid(), created_at: new Date(base + i).toISOString(),
+        }));
+      },
+      async insert(data) {
+        if (useRemote) {
+          const { data: row, error } = await db.from('tasks').insert(data).select().single();
+          if (error) throw error;
+          return normalize(row);
+        }
+        return normalize({ ...data, id: uid(), created_at: new Date().toISOString() });
+      },
+      async update(id, patch) {
+        if (!useRemote) return;
+        const { error } = await db.from('tasks').update(patch).eq('id', id);
+        if (error) throw error;
+      },
+      async remove(id) {
+        if (!useRemote) return;
+        const { error } = await db.from('tasks').delete().eq('id', id);
+        if (error) throw error;
+      },
+      // 로컬 모드일 때만 전체 저장
+      persistLocal() {
+        if (useRemote) return;
+        try { localStorage.setItem(LOCAL_KEY, JSON.stringify(tasks)); } catch (e) { /* 무시 */ }
+      },
+    };
+
+    // ===== 상태 =====
+    let tasks = [];
+    let filter = 'all';
+    let sortMode = 'due';
+    let query = '';
+    let editingId = null;
+
+    function statusOf(t) {
+      if (t.done) return 'done';
+      if (STAGES.some((s) => s.key !== 'done' && t[s.key])) return 'doing';
+      return 'todo';
+    }
+
+    const FILTERS = [
+      { key: 'all', label: '전체' },
+      { key: 'todo', label: '시작 전' },
+      { key: 'doing', label: '진행 중' },
+      { key: 'done', label: '완료' },
+      { key: 'unassigned', label: '담당 미정' },
+    ];
+
+    function inFilter(t, key) {
+      if (key === 'all') return true;
+      if (key === 'unassigned') return !t.main && !t.done;
+      return statusOf(t) === key;
+    }
+
+    function setConn(state) {
+      const el = document.getElementById('conn');
+      const map = {
+        live: ['● 실시간 연결됨', 'text-emerald-600'],
+        local: ['● 로컬 모드 (DB 미설정)', 'text-amber-600'],
+        error: ['● 연결 끊김 · 새로고침 해주세요', 'text-rose-600'],
+      };
+      const [text, cls] = map[state];
+      el.textContent = text;
+      el.className = `text-xs ${cls}`;
+    }
+
+    // ===== 렌더링 =====
+    // 열 너비 (헤더와 행이 같은 값을 사용해 정렬을 맞춤)
+    const COL = {
+      person: 'md:w-24 shrink-0',
+      stage: 'w-11 md:w-12 shrink-0',
+      action: 'md:w-12 shrink-0',
+    };
+
+    function renderHead() {
+      document.getElementById('tableHead').innerHTML = `
+        <div class="flex-1 min-w-0">일정</div>
+        <div class="${COL.person}">정</div>
+        <div class="${COL.person}">부</div>
+        <div class="flex">${STAGES.map((s) => `<div class="${COL.stage} text-center">${s.label}</div>`).join('')}</div>
+        <div class="${COL.action}"></div>`;
+    }
+
+    function dueBadge(t) {
+      if (!t.due) return '';
+      const left = daysLeft(t.due);
+      const dday = left === 0 ? 'D-day' : left > 0 ? `D-${left}` : `D+${-left}`;
+      let cls = 'bg-slate-100 text-slate-500';
+      if (!t.done) {
+        if (left < 0) cls = 'bg-rose-100 text-rose-700';
+        else if (left <= 3) cls = 'bg-orange-100 text-orange-700';
+        else cls = 'bg-sky-100 text-sky-700';
+      }
+      return `<span class="shrink-0 rounded-full px-2 py-0.5 text-[11px] font-medium tabular-nums ${cls}">${fmtDate(t.due)} ${dday}</span>`;
+    }
+
+    function personHtml(role, name) {
+      const value = name
+        ? `<span class="text-slate-800 break-all">${esc(name)}</span>`
+        : `<span class="text-rose-400">미정</span>`;
+      return `<div class="${COL.person} flex items-center gap-1 text-sm min-w-0">
+        <span class="md:hidden text-[11px] font-bold rounded px-1 py-0.5 ${role === '정' ? 'bg-indigo-100 text-indigo-700' : 'bg-violet-100 text-violet-700'}">${role}</span>
+        ${value}
+      </div>`;
+    }
+
+    function rowHtml(t) {
+      const stages = STAGES.map((s) => `
+        <label class="${COL.stage} flex flex-col items-center gap-0.5 cursor-pointer select-none" title="${s.label}">
+          <input type="checkbox" data-id="${t.id}" data-stage="${s.key}" ${t[s.key] ? 'checked' : ''}
+            class="h-5 w-5 cursor-pointer ${s.key === 'done' ? 'accent-emerald-600' : 'accent-indigo-600'}" />
+          <span class="md:hidden text-[10px] text-slate-400">${s.label}</span>
+        </label>`).join('');
+
+      const editBtn = `<button data-edit="${t.id}" title="수정"
+        class="rounded-md px-2 py-1 text-xs text-slate-400 hover:bg-slate-100 hover:text-slate-700">수정</button>`;
+
+      return `
+      <div class="flex flex-wrap md:flex-nowrap items-center gap-x-3 gap-y-2 px-4 py-3 transition ${t.done ? 'bg-emerald-50/70' : 'hover:bg-slate-50'}">
+        <!-- 일정 이름 + 날짜 (글자가 잘리지 않도록 줄바꿈 허용) -->
+        <div class="w-full md:w-auto md:flex-1 min-w-0 flex items-start gap-2">
+          <div class="flex-1 min-w-0">
+            <div class="font-medium leading-snug break-keep ${t.done ? 'line-through text-slate-400' : 'text-slate-900'}">${esc(t.title)}</div>
+            ${t.due || t.due_note ? `
+            <div class="mt-1 flex flex-wrap items-center gap-1.5">
+              ${dueBadge(t)}
+              ${t.due_note ? `<span class="text-[11px] text-slate-500 break-keep">${esc(t.due_note)}</span>` : ''}
+            </div>` : ''}
+          </div>
+          <span class="md:hidden shrink-0">${editBtn}</span>
+        </div>
+        <!-- 담당자 -->
+        ${personHtml('정', t.main)}
+        ${personHtml('부', t.sub)}
+        <!-- 단계 체크박스 -->
+        <div class="flex ml-auto md:ml-0">${stages}</div>
+        <div class="hidden md:block ${COL.action} text-right">${editBtn}</div>
+      </div>`;
+    }
+
+    function sorted(list) {
+      return [...list].sort((a, b) => {
+        // 완료 항목은 항상 아래로
+        if (a.done !== b.done) return a.done ? 1 : -1;
+        if (sortMode === 'due') {
+          if (a.due && b.due && a.due !== b.due) return a.due < b.due ? -1 : 1;
+          if (!a.due !== !b.due) return a.due ? -1 : 1; // 날짜 없는 일정은 뒤로
+        }
+        return String(a.created_at).localeCompare(String(b.created_at));
+      });
+    }
+
+    function render() {
+      const visible = sorted(tasks.filter((t) => {
+        if (query) {
+          const hay = `${t.title} ${t.main} ${t.sub} ${t.due_note}`.toLowerCase();
+          if (!hay.includes(query)) return false;
+        }
+        return inFilter(t, filter);
+      }));
+      document.getElementById('list').innerHTML = visible.map(rowHtml).join('');
+      document.getElementById('empty').classList.toggle('hidden', visible.length > 0);
+
+      // 필터 탭
+      document.getElementById('filterTabs').innerHTML = FILTERS.map((f) => {
+        const active = filter === f.key;
+        const count = tasks.filter((t) => inFilter(t, f.key)).length;
+        return `<button data-filter="${f.key}"
+          class="rounded-lg px-3 py-1.5 text-sm transition ${active ? 'bg-indigo-600 text-white font-semibold' : 'text-slate-600 hover:bg-slate-100'}">
+          ${f.label} <span class="${active ? 'text-indigo-200' : 'text-slate-400'}">${count}</span>
+        </button>`;
+      }).join('');
+
+      // 완성률
+      const total = tasks.length;
+      const done = tasks.filter((t) => t.done).length;
+      const pct = total ? Math.round((done / total) * 100) : 0;
+      document.getElementById('progressText').textContent = `${done} / ${total} 완성 (${pct}%)`;
+      document.getElementById('progressBar').style.width = `${pct}%`;
+    }
+
+    // 다른 사람이 바꾼 내용을 목록에 반영
+    function upsertLocal(row) {
+      const r = normalize(row);
+      const i = tasks.findIndex((t) => t.id === r.id);
+      if (i >= 0) tasks[i] = r; else tasks.push(r);
+    }
+
+    async function reload() {
+      try {
+        tasks = await store.loadAll();
+        store.persistLocal();
+        render();
+      } catch (err) {
+        console.error(err);
+        setConn('error');
+      }
+    }
+
+    // ===== 이벤트: 단계 체크 =====
+    const listEl = document.getElementById('list');
+
+    listEl.addEventListener('change', async (e) => {
+      const box = e.target.closest('input[data-stage]');
+      if (!box) return;
+      const t = tasks.find((x) => x.id === box.dataset.id);
+      if (!t) return;
+      const key = box.dataset.stage;
+      const prev = t[key];
+      // 화면 먼저 반영 후 저장 (실패 시 되돌림)
+      t[key] = box.checked;
+      store.persistLocal();
+      render();
+      try {
+        await store.update(t.id, { [key]: t[key] });
+      } catch (err) {
+        console.error(err);
+        t[key] = prev;
+        render();
+        alert('저장에 실패했어요. 인터넷 연결을 확인해주세요.');
+      }
+    });
+
+    listEl.addEventListener('click', (e) => {
+      const btn = e.target.closest('[data-edit]');
+      if (!btn) return;
+      openDialog(tasks.find((x) => x.id === btn.dataset.edit));
+    });
+
+    // ===== 이벤트: 검색 / 필터 / 정렬 =====
+    document.getElementById('search').addEventListener('input', (e) => {
+      query = e.target.value.trim().toLowerCase();
+      render();
+    });
+
+    document.getElementById('filterTabs').addEventListener('click', (e) => {
+      const btn = e.target.closest('[data-filter]');
+      if (!btn) return;
+      filter = btn.dataset.filter;
+      render();
+    });
+
+    document.getElementById('sortSelect').addEventListener('change', (e) => {
+      sortMode = e.target.value;
+      render();
+    });
+
+    // ===== 일정 추가/수정 모달 =====
+    const dialog = document.getElementById('taskDialog');
+    const taskForm = document.getElementById('taskForm');
+    const FIELDS = ['title', 'main', 'sub', 'due', 'due_note'];
+
+    function openDialog(t = null) {
+      editingId = t ? t.id : null;
+      document.getElementById('dialogTitle').textContent = t ? '일정 수정' : '일정 추가';
+      document.getElementById('deleteBtn').classList.toggle('invisible', !t);
+      taskForm.reset();
+      if (t) FIELDS.forEach((k) => { taskForm.elements[k].value = t[k] || ''; });
+      dialog.showModal();
+      taskForm.elements.title.focus();
+    }
+
+    document.getElementById('addBtn').addEventListener('click', () => openDialog());
+    document.getElementById('cancelBtn').addEventListener('click', () => dialog.close());
+
+    taskForm.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const f = taskForm.elements;
+      const data = {
+        title: f.title.value.trim(),
+        main: f.main.value.trim(),
+        sub: f.sub.value.trim(),
+        due: f.due.value || null,
+        due_note: f.due_note.value.trim(),
+      };
+      if (!data.title) return;
+
+      try {
+        if (editingId) {
+          await store.update(editingId, data);
+          Object.assign(tasks.find((x) => x.id === editingId), data);
+        } else {
+          upsertLocal(await store.insert(data));
+        }
+        store.persistLocal();
+        dialog.close();
+        render();
+      } catch (err) {
+        console.error(err);
+        alert('저장에 실패했어요. 인터넷 연결을 확인해주세요.');
+      }
+    });
+
+    document.getElementById('deleteBtn').addEventListener('click', async () => {
+      const t = tasks.find((x) => x.id === editingId);
+      if (!t || !confirm(`'${t.title}' 일정을 삭제할까요? 모든 팀원 화면에서 사라져요.`)) return;
+      try {
+        await store.remove(t.id);
+        tasks = tasks.filter((x) => x.id !== t.id);
+        store.persistLocal();
+        dialog.close();
+        render();
+      } catch (err) {
+        console.error(err);
+        alert('삭제에 실패했어요. 인터넷 연결을 확인해주세요.');
+      }
+    });
+
+    // ===== 백업 내보내기 =====
+    document.getElementById('exportBtn').addEventListener('click', () => {
+      const blob = new Blob([JSON.stringify(tasks, null, 2)], { type: 'application/json' });
+      const a = document.createElement('a');
+      const now = new Date();
+      a.href = URL.createObjectURL(blob);
+      a.download = `미디어팀-체크리스트-${now.getFullYear()}${pad(now.getMonth() + 1)}${pad(now.getDate())}.json`;
+      a.click();
+      URL.revokeObjectURL(a.href);
+    });
+
+    // ===== 시작 =====
+    renderHead();
+
+    if (useRemote) {
+      reload();
+      // 실시간 동기화: 다른 팀원의 변경을 즉시 반영
+      db.channel('tasks-changes')
+        .on('postgres_changes', { event: '*', schema: 'public', table: 'tasks' }, (payload) => {
+          if (payload.eventType === 'DELETE') {
+            tasks = tasks.filter((t) => t.id !== payload.old.id);
+          } else {
+            upsertLocal(payload.new);
+          }
+          render();
+        })
+        .subscribe((status) => {
+          if (status === 'SUBSCRIBED') setConn('live');
+          else if (status === 'CHANNEL_ERROR' || status === 'TIMED_OUT') setConn('error');
+        });
+      // 휴대폰 화면이 꺼졌다 켜지면 최신 데이터 다시 불러오기
+      document.addEventListener('visibilitychange', () => {
+        if (document.visibilityState === 'visible') reload();
+      });
+    } else {
+      setConn('local');
+      reload();
+    }
+  </script>
+</body>
+</html>
