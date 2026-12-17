@@ -68,6 +68,16 @@
         <p class="text-xs font-medium text-indigo-600">미디어팀 · 12월 일정</p>
         <h1 class="text-xl sm:text-2xl font-bold text-slate-900">미디어팀 체크리스트</h1>
       </div>
+      <!-- 전체 완성률 (한 줄로 줄임) -->
+      <div class="order-last sm:order-none flex-1 min-w-[12rem] max-w-md">
+        <div class="flex items-end justify-between text-xs text-slate-500">
+          <span>전체 완성률</span>
+          <span id="progressText" class="font-semibold text-slate-700"></span>
+        </div>
+        <div class="mt-1 h-2 rounded-full bg-slate-200 overflow-hidden">
+          <div id="progressBar" class="h-full bg-emerald-500 rounded-full transition-all duration-500" style="width:0%"></div>
+        </div>
+      </div>
       <div class="flex items-center gap-2">
         <span id="conn" class="hidden sm:inline text-xs text-slate-400">● 연결 중…</span>
         <button id="planToggle"
@@ -81,11 +91,11 @@
       </div>
     </header>
 
-    <div class="grid gap-4 lg:grid-cols-[minmax(340px,5fr)_minmax(0,7fr)] lg:grid-rows-[minmax(0,1fr)] lg:flex-1 lg:min-h-0">
+    <div class="grid gap-4 lg:grid-cols-[minmax(0,8fr)_minmax(320px,5fr)] lg:grid-rows-[minmax(0,1fr)] lg:flex-1 lg:min-h-0">
 
-      <!-- 왼쪽: 연간계획표 -->
+      <!-- 오른쪽: 연간계획표 (order 로 목록 뒤에 배치) -->
       <aside id="planPanel"
-        class="hidden lg:flex flex-col h-[70vh] lg:h-full bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+        class="order-2 hidden lg:flex flex-col h-[70vh] lg:h-full bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
         <div class="flex items-center justify-between gap-2 px-3 py-2 border-b border-slate-200">
           <h2 class="text-sm font-bold text-slate-900">2027 연간계획표</h2>
           <div class="flex items-center gap-1 text-xs text-slate-500">
@@ -104,38 +114,26 @@
         </div>
       </aside>
 
-      <!-- 오른쪽: 할 일 목록 -->
-      <main class="min-w-0 lg:h-full lg:overflow-y-auto lg:pr-1 flex flex-col gap-3">
-        <!-- 전체 진행률 -->
-        <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm">
-          <div class="flex items-end justify-between">
-            <span class="text-sm text-slate-500">전체 완성률</span>
-            <span id="progressText" class="text-sm font-semibold text-slate-700"></span>
-          </div>
-          <div class="mt-2 h-2.5 rounded-full bg-slate-100 overflow-hidden">
-            <div id="progressBar" class="h-full bg-emerald-500 rounded-full transition-all duration-500" style="width:0%"></div>
-          </div>
-        </div>
-
-        <!-- 검색 / 담당 미정 / 추가 -->
-        <div class="flex flex-wrap gap-2">
+      <!-- 왼쪽: 할 일 목록 -->
+      <main class="order-1 min-w-0 lg:h-full lg:min-h-0 lg:overflow-hidden flex flex-col gap-2.5">
+        <!-- 검색 / 담당 미정 / 추가 / 백업 -->
+        <div class="flex flex-wrap gap-2 lg:shrink-0">
           <input id="search" type="search" placeholder="일정 또는 담당자 이름 검색"
-            class="flex-1 min-w-[10rem] rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-400" />
+            class="flex-1 min-w-[10rem] rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-400" />
           <button id="unassignedBtn"
-            class="shrink-0 rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm text-slate-600 hover:bg-slate-50"></button>
+            class="shrink-0 rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-sm text-slate-600 hover:bg-slate-50"></button>
+          <button id="exportBtn" title="모든 일정을 JSON 파일로 저장"
+            class="shrink-0 rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-sm text-slate-500 hover:bg-slate-50">백업</button>
           <button id="addBtn"
-            class="shrink-0 rounded-xl bg-indigo-600 px-4 py-2 text-sm font-semibold text-white hover:bg-indigo-700 active:scale-[0.98] transition">
+            class="shrink-0 rounded-xl bg-indigo-600 px-4 py-1.5 text-sm font-semibold text-white hover:bg-indigo-700 active:scale-[0.98] transition">
             + 일정 추가
           </button>
         </div>
 
-        <!-- 완료 → 진행 중 → 예정 -->
-        <div id="sections" class="flex flex-col gap-3"></div>
-
-        <footer class="flex flex-wrap items-center justify-between gap-2 pb-2 text-xs text-slate-400">
-          <span>체크하거나 담당자를 바꾸면 모든 팀원 화면에 바로 반영돼요.</span>
-          <button id="exportBtn" class="rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-slate-500 hover:bg-slate-50">백업 내보내기 (JSON)</button>
-        </footer>
+        <!-- 완료 | 진행 중 | 앞으로 할 일: 세 칸이 한 화면에 (넘치면 자동으로 축소) -->
+        <div id="fitWrap" class="lg:flex-1 lg:min-h-0 lg:overflow-y-auto">
+          <div id="sections" class="grid items-start gap-3 md:grid-cols-3"></div>
+        </div>
       </main>
     </div>
   </div>
@@ -206,9 +204,9 @@
 
     // 목록 구역 (화면 위에서 아래 순서)
     const SECTIONS = [
-      { key: 'done', label: '완료', dot: 'bg-emerald-500', head: 'bg-emerald-50 text-emerald-800', pdf: '#10b981' },
-      { key: 'doing', label: '진행 중', dot: 'bg-indigo-500', head: 'bg-indigo-50 text-indigo-800', pdf: '#4f46e5' },
-      { key: 'todo', label: '예정', dot: 'bg-slate-400', head: 'bg-slate-100 text-slate-700', pdf: '#94a3b8' },
+      { key: 'done', label: '완료', en: 'DONE', dot: 'bg-emerald-500', text: 'text-emerald-700', line: 'border-emerald-200', card: 'border-emerald-100', pdf: '#10b981' },
+      { key: 'doing', label: '진행 중', en: 'IN PROGRESS', dot: 'bg-indigo-500', text: 'text-indigo-700', line: 'border-indigo-200', card: 'border-slate-200', pdf: '#4f46e5' },
+      { key: 'todo', label: '앞으로 할 일', en: 'UPCOMING', dot: 'bg-slate-400', text: 'text-slate-700', line: 'border-slate-300', card: 'border-slate-200', pdf: '#94a3b8' },
     ];
 
     // 연간계획표 이미지(annual-plan-2027.png, 828x2898)에서 각 월이 시작하는 y좌표(px)
@@ -345,6 +343,7 @@
     let onlyUnassigned = false;
     let editingId = null;
     const collapsed = {};       // 접어둔 구역 { done: true, ... }
+    let fitTimer = null;
     let pendingRender = false;  // 입력 중이라 미뤄둔 화면 갱신
 
     // 완료 / 진행 중 / 예정 구분
@@ -503,84 +502,81 @@
       const warn = isUnassigned(t);
       input.classList.toggle('border-rose-200', warn);
       input.classList.toggle('bg-rose-50', warn);
-      input.classList.toggle('border-transparent', !warn);
-      input.classList.toggle('bg-slate-50', !warn);
+      input.classList.toggle('border-slate-200', !warn);
+      input.classList.toggle('bg-white', !warn);
     }
 
     // ===== 렌더링 =====
-    function dueBadge(t) {
+    // 날짜 칩: 마감이 가까울수록 눈에 띄는 색
+    function dueChip(t) {
       if (!t.due) return '';
       const left = daysLeft(t.due);
       const dday = left === 0 ? 'D-day' : left > 0 ? `D-${left}` : `D+${-left}`;
-      let cls = 'bg-slate-100 text-slate-500';
-      if (!t.done) {
-        if (left < 0) cls = 'bg-rose-100 text-rose-700';
-        else if (left <= 3) cls = 'bg-orange-100 text-orange-700';
-        else cls = 'bg-sky-100 text-sky-700';
-      }
-      return `<span class="shrink-0 rounded-full px-2 py-0.5 text-[11px] font-medium tabular-nums ${cls}">${fmtDate(t.due)} ${dday}</span>`;
+      let cls = 'bg-sky-50 text-sky-700';
+      if (t.done) cls = 'bg-slate-100 text-slate-500';
+      else if (left < 0) cls = 'bg-rose-50 text-rose-700';
+      else if (left <= 3) cls = 'bg-orange-50 text-orange-700';
+      return `<span class="rounded-md px-1.5 py-0.5 text-[11px] font-semibold tabular-nums ${cls}">${fmtDate(t.due)} · ${dday}</span>`;
     }
 
     // 담당자 입력칸 (정 / 부)
     function personInput(t, key, role) {
       const warn = key === 'main' && isUnassigned(t);
-      const roleCls = key === 'main' ? 'bg-indigo-100 text-indigo-700' : 'bg-violet-100 text-violet-700';
-      const boxCls = warn ? 'border-rose-200 bg-rose-50' : 'border-transparent bg-slate-50';
+      const boxCls = warn ? 'border-rose-200 bg-rose-50' : 'border-slate-200 bg-white';
       // 정은 비어 있으면 "미정"(붉게), 부는 없어도 되므로 흐린 "-"
       const hint = key === 'main' ? 'placeholder:text-rose-300' : 'placeholder:text-slate-300';
+      const roleCls = key === 'main' ? 'text-indigo-600' : 'text-violet-600';
       return `
-        <label class="flex items-center gap-1.5">
-          <span class="text-[11px] font-bold rounded px-1.5 py-0.5 ${roleCls}">${role}</span>
+        <label class="flex items-center gap-1 min-w-0">
+          <span class="shrink-0 text-[11px] font-bold ${roleCls}">${role}</span>
           <input type="text" autocomplete="off" data-id="${t.id}" data-person="${key}" value="${esc(t[key])}" placeholder="${key === 'main' ? '미정' : '-'}" title="${esc(t[key])}"
-            class="w-28 rounded-md border px-2 py-1 text-sm hover:border-slate-300 focus:border-indigo-400 focus:bg-white focus:outline-none focus:ring-1 focus:ring-indigo-300 ${hint} ${boxCls}" />
+            class="w-full min-w-0 rounded-md border px-1.5 py-1 text-xs hover:border-slate-300 focus:border-indigo-400 focus:outline-none focus:ring-1 focus:ring-indigo-300 ${hint} ${boxCls}" />
         </label>`;
     }
 
-    function rowHtml(t) {
+    // 일정 하나 = 작은 카드 하나
+    function cardHtml(t, sec) {
       const stages = STAGES.map((s) => `
-        <label class="inline-flex items-center gap-1 cursor-pointer select-none text-xs text-slate-500" title="${s.label}">
+        <label class="inline-flex items-center gap-0.5 cursor-pointer select-none text-[11px] text-slate-500">
           <input type="checkbox" data-id="${t.id}" data-stage="${s.key}" ${t[s.key] ? 'checked' : ''}
-            class="h-4 w-4 cursor-pointer ${s.key === 'done' ? 'accent-emerald-600' : 'accent-indigo-600'}" />
+            class="h-3.5 w-3.5 cursor-pointer ${s.key === 'done' ? 'accent-emerald-600' : 'accent-indigo-600'}" />
           ${s.label}
         </label>`).join('');
 
       return `
-      <div class="px-4 py-3 ${t.done ? 'bg-emerald-50/40' : ''}">
-        <div class="flex items-start gap-2">
-          <div class="flex-1 min-w-0">
-            <div class="font-medium leading-snug break-keep ${t.done ? 'line-through text-slate-400' : 'text-slate-900'}">${esc(t.title)}</div>
-            ${t.due || t.due_note ? `
-            <div class="mt-1 flex flex-wrap items-center gap-1.5">
-              ${dueBadge(t)}
-              ${t.due_note ? `<span class="text-[11px] text-slate-500 break-keep">${esc(t.due_note)}</span>` : ''}
-            </div>` : ''}
-          </div>
+      <div class="flex flex-col gap-1.5 rounded-xl border bg-white p-2.5 shadow-sm ${sec.card}">
+        <div class="flex items-start gap-1">
+          <div class="flex-1 min-w-0 text-[13px] font-semibold leading-snug break-keep ${t.done ? 'line-through text-slate-400' : 'text-slate-900'}">${esc(t.title)}</div>
           <button data-edit="${t.id}" title="수정"
-            class="shrink-0 rounded-md px-2 py-1 text-xs text-slate-400 hover:bg-slate-100 hover:text-slate-700">수정</button>
+            class="shrink-0 rounded px-1 text-[11px] text-slate-400 hover:bg-slate-100 hover:text-slate-700">수정</button>
         </div>
-        <div class="mt-2 flex flex-wrap items-center gap-x-4 gap-y-2">
-          <div class="flex flex-wrap items-center gap-x-3 gap-y-1.5">
-            ${personInput(t, 'main', '정')}
-            ${personInput(t, 'sub', '부')}
-          </div>
-          <div class="flex flex-wrap items-center gap-x-3 gap-y-1 ml-auto">${stages}</div>
+        ${t.due || t.due_note ? `
+        <div class="flex flex-wrap items-center gap-1">
+          ${dueChip(t)}
+          ${t.due_note ? `<span class="rounded-md bg-slate-100 px-1.5 py-0.5 text-[11px] text-slate-600">${esc(t.due_note)}</span>` : ''}
+        </div>` : ''}
+        <div class="grid grid-cols-2 gap-1.5">
+          ${personInput(t, 'main', '정')}
+          ${personInput(t, 'sub', '부')}
         </div>
+        <div class="flex items-center justify-between gap-1 border-t border-dashed border-slate-200 pt-1.5">${stages}</div>
       </div>`;
     }
 
+    // 섹션 한 칸: 큰 제목 + 구분선 + 카드 모음 (제목을 누르면 접고 펼침)
     function sectionHtml(sec, items) {
       const open = !collapsed[sec.key];
       return `
-      <section class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
-        <button data-toggle="${sec.key}" class="w-full flex items-center gap-2 px-4 py-2.5 text-left ${sec.head}">
-          <span class="h-2.5 w-2.5 rounded-full ${sec.dot}"></span>
-          <span class="font-semibold text-sm">${sec.label}</span>
-          <span class="rounded-full bg-white/70 px-2 text-xs font-medium tabular-nums">${items.length}</span>
-          <span class="ml-auto text-xs opacity-60">${open ? '접기 ▲' : '펼치기 ▼'}</span>
+      <section class="min-w-0">
+        <button data-toggle="${sec.key}" class="w-full flex items-baseline gap-1.5 border-b-2 pb-1.5 text-left ${sec.line}">
+          <span class="self-center h-2 w-2 rounded-full ${sec.dot}"></span>
+          <span class="text-base font-bold ${sec.text}">${sec.label}</span>
+          <span class="text-[10px] tracking-widest text-slate-400">${sec.en}</span>
+          <span class="ml-auto text-sm font-bold tabular-nums ${sec.text}">${items.length}</span>
         </button>
         ${open ? `
-        <div class="divide-y divide-slate-100 border-t border-slate-100">
-          ${items.length ? items.map(rowHtml).join('') : '<p class="py-6 text-center text-sm text-slate-400">해당하는 일정이 없어요.</p>'}
+        <div class="mt-2 flex flex-col gap-2">
+          ${items.length ? items.map((t) => cardHtml(t, sec)).join('') : '<p class="rounded-xl border border-dashed border-slate-300 py-5 text-center text-xs text-slate-400">해당하는 일정이 없어요.</p>'}
         </div>` : ''}
       </section>`;
     }
@@ -607,6 +603,10 @@
       sortByDue(visible).forEach((t) => groups[statusOf(t)].push(t));
       document.getElementById('sections').innerHTML = SECTIONS.map((s) => sectionHtml(s, groups[s.key])).join('');
       updateUnassignedBtn();
+      fitList();
+      // Tailwind 스타일이 늦게 적용되는 경우를 대비해 잠시 뒤 한 번 더
+      clearTimeout(fitTimer);
+      fitTimer = setTimeout(fitList, 350);
 
       // 완성률
       const total = tasks.length;
@@ -615,6 +615,24 @@
       document.getElementById('progressText').textContent = `${done} / ${total} 완성 (${pct}%)`;
       document.getElementById('progressBar').style.width = `${pct}%`;
     }
+
+    // 큰 화면에서는 스크롤 없이 한 화면에 다 보이도록, 넘치면 목록을 화면 높이에 맞춰 줄임
+    const fitWrap = document.getElementById('fitWrap');
+    function fitList() {
+      const box = document.getElementById('sections');
+      box.style.zoom = '';
+      if (!window.matchMedia('(min-width: 1024px)').matches) return;
+      let z = 1;
+      for (let i = 0; i < 10 && fitWrap.scrollHeight > fitWrap.clientHeight; i++) {
+        z = Math.max(0.5, z * (fitWrap.clientHeight / fitWrap.scrollHeight) * 0.985);
+        box.style.zoom = z;
+        if (z <= 0.5) break;
+      }
+    }
+    window.addEventListener('resize', fitList);
+    // 글꼴이 늦게 로드되면 글자 크기가 달라지므로 다시 맞춤
+    document.fonts.ready.then(fitList);
+    window.addEventListener('load', fitList);
 
     // 담당자를 입력하는 중이면 화면 갱신을 잠시 미룸 (입력이 지워지지 않도록)
     function isTypingPerson() {
@@ -705,7 +723,7 @@
         input.blur();
       }
     });
-    document.querySelector('main').addEventListener('scroll', hidePop);
+    fitWrap.addEventListener('scroll', hidePop);
     window.addEventListener('resize', hidePop);
 
     // ===== 이벤트: 검색 / 담당 미정 =====
