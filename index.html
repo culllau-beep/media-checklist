@@ -36,25 +36,38 @@
       display: flex; align-items: center; justify-content: space-between;
       border-top: 1px solid #e2e8f0; font-size: 10px; color: #94a3b8;
     }
-    .pdf-head { display: flex; align-items: flex-end; justify-content: space-between; padding-bottom: 12px; border-bottom: 3px solid #4f46e5; }
-    .pdf-sub { font-size: 12px; font-weight: 500; color: #4f46e5; }
-    .pdf-h1 { font-size: 26px; font-weight: 700; line-height: 1.2; }
-    .pdf-meta { text-align: right; font-size: 11px; color: #475569; line-height: 1.6; }
-    .pdf-bar { margin-top: 10px; height: 8px; border-radius: 4px; background: #e2e8f0; overflow: hidden; }
+    .pdf-head { display: flex; align-items: flex-end; justify-content: space-between; padding-bottom: 8px; border-bottom: 3px solid #4f46e5; }
+    .pdf-sub { font-size: 11px; font-weight: 500; color: #4f46e5; }
+    .pdf-h1 { font-size: 20px; font-weight: 700; line-height: 1.2; }
+    .pdf-meta { text-align: right; font-size: 10px; color: #475569; line-height: 1.5; }
+    .pdf-bar { margin-top: 6px; height: 6px; border-radius: 3px; background: #e2e8f0; overflow: hidden; }
     .pdf-bar > div { height: 100%; background: #10b981; }
-    .pdf-sec { display: flex; align-items: center; gap: 8px; margin-top: 18px; padding: 0 4px 6px; font-size: 14px; font-weight: 700; }
-    .pdf-dot { width: 10px; height: 10px; border-radius: 50%; }
-    .pdf-cnt { font-size: 11px; font-weight: 500; color: #64748b; }
-    .pdf-cols, .pdf-row {
-      display: grid; grid-template-columns: 1fr 92px 92px 70px repeat(4, 34px);
-      column-gap: 6px; align-items: center; padding: 0 4px;
+    /* 첫 장: 왼쪽 시트 + 오른쪽 연간계획표 */
+    .pdf-split { display: flex; gap: 12px; height: 1025px; }
+    .pdf-left { flex: 1; min-width: 0; height: 1025px; overflow: hidden; }
+    .pdf-plan { flex: none; width: 293px; height: 1025px; }
+    .pdf-plan img { display: block; width: 100%; height: 100%; }
+    /* 엑셀 시트 모양 */
+    .pdf-sec {
+      display: flex; align-items: center; gap: 6px; margin-top: 10px; padding: 4px 6px;
+      border: 1px solid #cbd5e1; border-bottom: none; font-size: 11.5px; font-weight: 700;
     }
-    .pdf-cols { height: 24px; background: #f1f5f9; border-radius: 4px; font-size: 10px; font-weight: 700; color: #475569; }
-    .pdf-cols > div:nth-child(n+5) { text-align: center; }
-    .pdf-row { min-height: 36px; padding-top: 6px; padding-bottom: 6px; border-bottom: 1px solid #e2e8f0; font-size: 12px; }
-    .pdf-row > div:nth-child(n+5) { display: flex; justify-content: center; }
-    .pdf-row .pdf-title { font-weight: 500; line-height: 1.4; word-break: keep-all; }
-    .pdf-note { margin-top: 1px; font-size: 10px; font-weight: 400; color: #64748b; }
+    .pdf-cnt { font-size: 10px; font-weight: 500; color: #64748b; }
+    .pdf-cols, .pdf-row {
+      display: grid; grid-template-columns: minmax(0, 1fr) 54px 54px 54px repeat(4, 22px);
+      border-left: 1px solid #cbd5e1; border-bottom: 1px solid #e2e8f0;
+    }
+    .pdf-cols { border-top: 1px solid #cbd5e1; background: #f1f5f9; font-size: 9px; font-weight: 700; color: #475569; }
+    .pdf-cols > div, .pdf-row > div {
+      display: flex; align-items: center; min-width: 0; padding: 3px 4px;
+      border-right: 1px solid #e2e8f0; word-break: keep-all; overflow-wrap: anywhere;
+    }
+    .pdf-cols > div:last-child, .pdf-row > div:last-child { border-right-color: #cbd5e1; }
+    .pdf-cols > div:nth-child(n+5), .pdf-row > div:nth-child(n+5) { justify-content: center; padding: 3px 0; }
+    .pdf-row { min-height: 24px; font-size: 10px; }
+    .pdf-row > div:nth-child(2) { white-space: nowrap; font-size: 9px; padding: 3px; }
+    .pdf-row .pdf-title { font-weight: 500; line-height: 1.35; }
+    .pdf-note { font-size: 8.5px; font-weight: 400; color: #64748b; }
     .pdf-none { color: #e11d48; }
     .pdf-row.is-done { color: #64748b; background: #f8fafc; }
   </style>
@@ -99,6 +112,7 @@
         <div class="flex items-center justify-between gap-2 px-3 py-2 border-b border-slate-200">
           <h2 class="text-sm font-bold text-slate-900">2027 연간계획표</h2>
           <div class="flex items-center gap-1 text-xs text-slate-500">
+            <button id="zoomFit" class="h-7 rounded-lg border border-slate-200 px-2 hover:bg-slate-50" title="이미지 전체를 한 화면에">전체</button>
             <button id="zoomOut" class="h-7 w-7 rounded-lg border border-slate-200 hover:bg-slate-50" title="축소">−</button>
             <span id="zoomText" class="w-10 text-center tabular-nums">100%</span>
             <button id="zoomIn" class="h-7 w-7 rounded-lg border border-slate-200 hover:bg-slate-50" title="확대">+</button>
@@ -130,9 +144,31 @@
           </button>
         </div>
 
-        <!-- 완료 | 진행 중 | 앞으로 할 일: 세 칸이 한 화면에 (넘치면 자동으로 축소) -->
+        <!-- 엑셀 시트처럼 한 장의 표: 완료 / 진행 중 / 앞으로 할 일 (넘치면 화면에 맞춰 자동 축소) -->
         <div id="fitWrap" class="lg:flex-1 lg:min-h-0 lg:overflow-y-auto">
-          <div id="sections" class="grid items-start gap-3 md:grid-cols-3"></div>
+          <div id="sheet" class="bg-white border border-slate-300 shadow-sm overflow-x-auto">
+            <table class="w-full min-w-[680px] table-fixed border-collapse text-sm">
+              <colgroup>
+                <col style="width:36px" /><col /><col style="width:84px" /><col style="width:104px" /><col style="width:104px" />
+                <col style="width:44px" /><col style="width:44px" /><col style="width:44px" /><col style="width:44px" /><col style="width:44px" />
+              </colgroup>
+              <thead class="bg-slate-100 text-xs text-slate-600">
+                <tr>
+                  <th class="border border-slate-300 px-2 py-1.5 font-semibold text-center">No</th>
+                  <th class="border border-slate-300 px-2 py-1.5 font-semibold text-left">일정</th>
+                  <th class="border border-slate-300 px-2 py-1.5 font-semibold text-left">날짜</th>
+                  <th class="border border-slate-300 px-2 py-1.5 font-semibold text-left">정</th>
+                  <th class="border border-slate-300 px-2 py-1.5 font-semibold text-left">부</th>
+                  <th class="border border-slate-300 px-2 py-1.5 font-semibold text-center">기획</th>
+                  <th class="border border-slate-300 px-2 py-1.5 font-semibold text-center">진행</th>
+                  <th class="border border-slate-300 px-2 py-1.5 font-semibold text-center">수정</th>
+                  <th class="border border-slate-300 px-2 py-1.5 font-semibold text-center">완성</th>
+                  <th class="border border-slate-300 px-2 py-1.5 font-semibold"></th>
+                </tr>
+              </thead>
+              <tbody id="sections"></tbody>
+            </table>
+          </div>
         </div>
       </main>
     </div>
@@ -204,9 +240,9 @@
 
     // 목록 구역 (화면 위에서 아래 순서)
     const SECTIONS = [
-      { key: 'done', label: '완료', en: 'DONE', dot: 'bg-emerald-500', text: 'text-emerald-700', line: 'border-emerald-200', card: 'border-emerald-100', pdf: '#10b981' },
-      { key: 'doing', label: '진행 중', en: 'IN PROGRESS', dot: 'bg-indigo-500', text: 'text-indigo-700', line: 'border-indigo-200', card: 'border-slate-200', pdf: '#4f46e5' },
-      { key: 'todo', label: '앞으로 할 일', en: 'UPCOMING', dot: 'bg-slate-400', text: 'text-slate-700', line: 'border-slate-300', card: 'border-slate-200', pdf: '#94a3b8' },
+      { key: 'done', label: '완료', dot: 'bg-emerald-500', band: 'bg-emerald-50 text-emerald-800', pdf: '#10b981', pdfBg: '#ecfdf5' },
+      { key: 'doing', label: '진행 중', dot: 'bg-indigo-500', band: 'bg-indigo-50 text-indigo-800', pdf: '#4f46e5', pdfBg: '#eef2ff' },
+      { key: 'todo', label: '앞으로 할 일', dot: 'bg-slate-400', band: 'bg-slate-100 text-slate-700', pdf: '#94a3b8', pdfBg: '#f1f5f9' },
     ];
 
     // 연간계획표 이미지(annual-plan-2027.png, 828x2898)에서 각 월이 시작하는 y좌표(px)
@@ -382,11 +418,24 @@
     const planInner = document.getElementById('planInner');
     const planHead = document.getElementById('planHead');
     const planBody = document.getElementById('planBody');
-    let zoom = 100;
+    let zoom = 100;  // 'fit' = 이미지 전체를 패널 높이에 맞춤, 숫자 = 패널 너비 대비 %
+
+    // 패널 높이에 이미지 전체가 들어가는 너비(px)
+    function fitWidth() {
+      return Math.floor(planScroll.clientHeight * PLAN_W / PLAN_H);
+    }
 
     function applyZoom() {
-      planInner.style.width = `${zoom}%`;
-      document.getElementById('zoomText').textContent = `${zoom}%`;
+      const text = document.getElementById('zoomText');
+      if (zoom === 'fit' && planScroll.clientHeight > 0) {
+        planInner.style.width = `${Math.min(fitWidth(), planScroll.clientWidth)}px`;
+        planInner.style.margin = '0 auto';
+        text.textContent = '전체';
+      } else {
+        planInner.style.width = `${zoom === 'fit' ? 100 : zoom}%`;
+        planInner.style.margin = '';
+        text.textContent = zoom === 'fit' ? '전체' : `${zoom}%`;
+      }
     }
 
     // 해당 월이 요일 줄 바로 아래에 오도록 스크롤
@@ -403,17 +452,22 @@
 
     document.getElementById('monthNav').addEventListener('click', (e) => {
       const btn = e.target.closest('[data-month]');
-      if (btn) jumpToMonth(Number(btn.dataset.month));
+      if (!btn) return;
+      // 전체 보기 상태에서는 스크롤할 곳이 없으므로 100%로 키운 뒤 이동
+      if (zoom === 'fit') { zoom = 100; applyZoom(); }
+      jumpToMonth(Number(btn.dataset.month));
     });
-    document.getElementById('zoomIn').addEventListener('click', () => { zoom = Math.min(240, zoom + 20); applyZoom(); });
-    document.getElementById('zoomOut').addEventListener('click', () => { zoom = Math.max(100, zoom - 20); applyZoom(); });
+    document.getElementById('zoomFit').addEventListener('click', () => { zoom = 'fit'; applyZoom(); planScroll.scrollTo({ top: 0 }); });
+    document.getElementById('zoomIn').addEventListener('click', () => { zoom = zoom === 'fit' ? 100 : Math.min(240, zoom + 20); applyZoom(); });
+    document.getElementById('zoomOut').addEventListener('click', () => { zoom = zoom === 'fit' || zoom <= 100 ? 'fit' : zoom - 20; applyZoom(); });
+    window.addEventListener('resize', () => { if (zoom === 'fit') applyZoom(); });
 
     // 좁은 화면에서는 버튼으로 열고 닫음
     document.getElementById('planToggle').addEventListener('click', (e) => {
       const open = planPanel.classList.toggle('hidden') === false;
       planPanel.classList.toggle('flex', open);
       e.currentTarget.textContent = open ? '연간계획표 닫기' : '연간계획표 보기';
-      if (open) { planPanel.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); }
+      if (open) { applyZoom(); planPanel.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); }
     });
 
     // ===== 담당자 빠른 선택 =====
@@ -500,85 +554,78 @@
     function paintPersonInput(input, t) {
       if (input.dataset.person !== 'main') return;
       const warn = isUnassigned(t);
-      input.classList.toggle('border-rose-200', warn);
       input.classList.toggle('bg-rose-50', warn);
-      input.classList.toggle('border-slate-200', !warn);
-      input.classList.toggle('bg-white', !warn);
+      input.classList.toggle('bg-transparent', !warn);
     }
 
     // ===== 렌더링 =====
-    // 날짜 칩: 마감이 가까울수록 눈에 띄는 색
-    function dueChip(t) {
-      if (!t.due) return '';
+    // 시트 셀 공통 테두리
+    const TD = 'border border-slate-200 h-8 align-middle';
+
+    // 날짜 셀: 마감이 가까울수록 눈에 띄는 색 (마우스를 올리면 D-day)
+    function dueCell(t) {
+      if (!t.due) return '<span class="text-slate-300">-</span>';
       const left = daysLeft(t.due);
       const dday = left === 0 ? 'D-day' : left > 0 ? `D-${left}` : `D+${-left}`;
-      let cls = 'bg-sky-50 text-sky-700';
-      if (t.done) cls = 'bg-slate-100 text-slate-500';
-      else if (left < 0) cls = 'bg-rose-50 text-rose-700';
-      else if (left <= 3) cls = 'bg-orange-50 text-orange-700';
-      return `<span class="rounded-md px-1.5 py-0.5 text-[11px] font-semibold tabular-nums ${cls}">${fmtDate(t.due)} · ${dday}</span>`;
+      let cls = 'text-slate-600';
+      if (t.done) cls = 'text-slate-400';
+      else if (left < 0) cls = 'text-rose-600 font-semibold';
+      else if (left <= 3) cls = 'text-orange-600 font-semibold';
+      return `<span class="${cls}" title="${dday}">${fmtDate(t.due)}</span>`;
     }
 
-    // 담당자 입력칸 (정 / 부)
-    function personInput(t, key, role) {
+    // 담당자 셀: 엑셀 셀처럼 클릭해서 바로 입력
+    function personInput(t, key) {
       const warn = key === 'main' && isUnassigned(t);
-      const boxCls = warn ? 'border-rose-200 bg-rose-50' : 'border-slate-200 bg-white';
-      // 정은 비어 있으면 "미정"(붉게), 부는 없어도 되므로 흐린 "-"
-      const hint = key === 'main' ? 'placeholder:text-rose-300' : 'placeholder:text-slate-300';
-      const roleCls = key === 'main' ? 'text-indigo-600' : 'text-violet-600';
-      return `
-        <label class="flex items-center gap-1 min-w-0">
-          <span class="shrink-0 text-[11px] font-bold ${roleCls}">${role}</span>
-          <input type="text" autocomplete="off" data-id="${t.id}" data-person="${key}" value="${esc(t[key])}" placeholder="${key === 'main' ? '미정' : '-'}" title="${esc(t[key])}"
-            class="w-full min-w-0 rounded-md border px-1.5 py-1 text-xs hover:border-slate-300 focus:border-indigo-400 focus:outline-none focus:ring-1 focus:ring-indigo-300 ${hint} ${boxCls}" />
-        </label>`;
+      const hint = key === 'main' ? 'placeholder:text-rose-400' : 'placeholder:text-slate-300';
+      return `<input type="text" autocomplete="off" data-id="${t.id}" data-person="${key}" value="${esc(t[key])}" placeholder="${key === 'main' ? '미정' : '-'}" title="${esc(t[key])}"
+        class="block w-full h-8 px-2 text-sm outline-none focus:bg-white focus:ring-2 focus:ring-inset focus:ring-emerald-500 ${hint} ${warn ? 'bg-rose-50' : 'bg-transparent'}" />`;
     }
 
-    // 일정 하나 = 작은 카드 하나
-    function cardHtml(t, sec) {
+    // 일정 하나 = 시트 한 줄
+    function rowHtml(t, no) {
       const stages = STAGES.map((s) => `
-        <label class="inline-flex items-center gap-0.5 cursor-pointer select-none text-[11px] text-slate-500">
-          <input type="checkbox" data-id="${t.id}" data-stage="${s.key}" ${t[s.key] ? 'checked' : ''}
-            class="h-3.5 w-3.5 cursor-pointer ${s.key === 'done' ? 'accent-emerald-600' : 'accent-indigo-600'}" />
-          ${s.label}
-        </label>`).join('');
-
+        <td class="${TD} text-center">
+          <input type="checkbox" data-id="${t.id}" data-stage="${s.key}" ${t[s.key] ? 'checked' : ''} title="${s.label}"
+            class="h-4 w-4 align-middle cursor-pointer ${s.key === 'done' ? 'accent-emerald-600' : 'accent-indigo-600'}" />
+        </td>`).join('');
       return `
-      <div class="flex flex-col gap-1.5 rounded-xl border bg-white p-2.5 shadow-sm ${sec.card}">
-        <div class="flex items-start gap-1">
-          <div class="flex-1 min-w-0 text-[13px] font-semibold leading-snug break-keep ${t.done ? 'line-through text-slate-400' : 'text-slate-900'}">${esc(t.title)}</div>
-          <button data-edit="${t.id}" title="수정"
-            class="shrink-0 rounded px-1 text-[11px] text-slate-400 hover:bg-slate-100 hover:text-slate-700">수정</button>
-        </div>
-        ${t.due || t.due_note ? `
-        <div class="flex flex-wrap items-center gap-1">
-          ${dueChip(t)}
-          ${t.due_note ? `<span class="rounded-md bg-slate-100 px-1.5 py-0.5 text-[11px] text-slate-600">${esc(t.due_note)}</span>` : ''}
-        </div>` : ''}
-        <div class="grid grid-cols-2 gap-1.5">
-          ${personInput(t, 'main', '정')}
-          ${personInput(t, 'sub', '부')}
-        </div>
-        <div class="flex items-center justify-between gap-1 border-t border-dashed border-slate-200 pt-1.5">${stages}</div>
-      </div>`;
+      <tr class="${t.done ? 'bg-emerald-50/40' : 'bg-white'} hover:bg-indigo-50/40">
+        <td class="${TD} text-center text-xs text-slate-400 tabular-nums">${no}</td>
+        <td class="${TD} px-2">
+          <div class="truncate" title="${esc(t.title)}${t.due_note ? ` (${esc(t.due_note)})` : ''}">
+            <span class="font-medium ${t.done ? 'line-through text-slate-400' : 'text-slate-900'}">${esc(t.title)}</span>
+            ${t.due_note ? `<span class="ml-1 text-[11px] text-slate-500">${esc(t.due_note)}</span>` : ''}
+          </div>
+        </td>
+        <td class="${TD} px-2 text-xs tabular-nums">${dueCell(t)}</td>
+        <td class="${TD} p-0">${personInput(t, 'main')}</td>
+        <td class="${TD} p-0">${personInput(t, 'sub')}</td>
+        ${stages}
+        <td class="${TD} text-center">
+          <button data-edit="${t.id}" title="일정 이름·날짜 수정 / 삭제"
+            class="rounded px-1 text-xs text-slate-400 hover:bg-slate-100 hover:text-slate-700">수정</button>
+        </td>
+      </tr>`;
     }
 
-    // 섹션 한 칸: 큰 제목 + 구분선 + 카드 모음 (제목을 누르면 접고 펼침)
-    function sectionHtml(sec, items) {
+    // 구분 줄(완료 / 진행 중 / 앞으로 할 일) + 그 아래 일정들. 구분 줄을 누르면 접고 펼침
+    function sectionRows(sec, items, counter) {
       const open = !collapsed[sec.key];
-      return `
-      <section class="min-w-0">
-        <button data-toggle="${sec.key}" class="w-full flex items-baseline gap-1.5 border-b-2 pb-1.5 text-left ${sec.line}">
-          <span class="self-center h-2 w-2 rounded-full ${sec.dot}"></span>
-          <span class="text-base font-bold ${sec.text}">${sec.label}</span>
-          <span class="text-[10px] tracking-widest text-slate-400">${sec.en}</span>
-          <span class="ml-auto text-sm font-bold tabular-nums ${sec.text}">${items.length}</span>
-        </button>
-        ${open ? `
-        <div class="mt-2 flex flex-col gap-2">
-          ${items.length ? items.map((t) => cardHtml(t, sec)).join('') : '<p class="rounded-xl border border-dashed border-slate-300 py-5 text-center text-xs text-slate-400">해당하는 일정이 없어요.</p>'}
-        </div>` : ''}
-      </section>`;
+      const head = `
+      <tr>
+        <td colspan="10" class="border border-slate-300 p-0">
+          <button data-toggle="${sec.key}" class="w-full flex items-center gap-2 px-2 h-8 text-left text-sm font-bold ${sec.band}">
+            <span class="h-2 w-2 rounded-full ${sec.dot}"></span>
+            ${sec.label}
+            <span class="text-xs font-semibold opacity-70 tabular-nums">${items.length}</span>
+            <span class="ml-auto text-xs font-normal opacity-60">${open ? '접기 ▲' : '펼치기 ▼'}</span>
+          </button>
+        </td>
+      </tr>`;
+      if (!open) return head;
+      if (!items.length) return head + `<tr><td colspan="10" class="${TD} text-center text-xs text-slate-400">해당하는 일정이 없어요.</td></tr>`;
+      return head + items.map((t) => rowHtml(t, ++counter.n)).join('');
     }
 
     function updateUnassignedBtn() {
@@ -601,7 +648,8 @@
       });
       const groups = { done: [], doing: [], todo: [] };
       sortByDue(visible).forEach((t) => groups[statusOf(t)].push(t));
-      document.getElementById('sections').innerHTML = SECTIONS.map((s) => sectionHtml(s, groups[s.key])).join('');
+      const counter = { n: 0 };
+      document.getElementById('sections').innerHTML = SECTIONS.map((s) => sectionRows(s, groups[s.key], counter)).join('');
       updateUnassignedBtn();
       fitList();
       // Tailwind 스타일이 늦게 적용되는 경우를 대비해 잠시 뒤 한 번 더
@@ -619,7 +667,7 @@
     // 큰 화면에서는 스크롤 없이 한 화면에 다 보이도록, 넘치면 목록을 화면 높이에 맞춰 줄임
     const fitWrap = document.getElementById('fitWrap');
     function fitList() {
-      const box = document.getElementById('sections');
+      const box = document.getElementById('sheet');
       box.style.zoom = '';
       if (!window.matchMedia('(min-width: 1024px)').matches) return;
       let z = 1;
@@ -816,16 +864,16 @@
     }
 
     function pdfColsHtml() {
-      return `<div class="pdf-cols"><div>일정</div><div>정</div><div>부</div><div>날짜</div>${STAGES.map((s) => `<div>${s.label}</div>`).join('')}</div>`;
+      return `<div class="pdf-cols"><div>일정</div><div>날짜</div><div>정</div><div>부</div>${STAGES.map((s) => `<div>${s.label}</div>`).join('')}</div>`;
     }
 
     function pdfRowHtml(t) {
       return `
       <div class="pdf-row ${t.done ? 'is-done' : ''}">
-        <div class="pdf-title"><div>${esc(t.title)}</div>${t.due_note ? `<div class="pdf-note">${esc(t.due_note)}</div>` : ''}</div>
+        <div class="pdf-title"><div>${esc(t.title)}${t.due_note ? `<div class="pdf-note">${esc(t.due_note)}</div>` : ''}</div></div>
+        <div>${t.due ? fmtDate(t.due) : '-'}</div>
         <div>${t.main ? esc(t.main) : '<span class="pdf-none">미정</span>'}</div>
         <div>${t.sub ? esc(t.sub) : '-'}</div>
-        <div>${t.due ? fmtDate(t.due) : '-'}</div>
         ${STAGES.map((s) => `<div>${pdfBox(t[s.key], s.key === 'done' ? '#10b981' : '#4f46e5')}</div>`).join('')}
       </div>`;
     }
@@ -842,13 +890,16 @@
 
       const pages = [];
       let body = null;
+      // 첫 장은 화면처럼 왼쪽 시트 + 오른쪽 연간계획표, 다음 장부터는 시트만
       const newPage = () => {
         const page = document.createElement('div');
         page.className = 'pdf-page';
-        page.innerHTML = '<div class="pdf-body"></div><div class="pdf-foot"></div>';
+        page.innerHTML = pages.length
+          ? '<div class="pdf-body"></div><div class="pdf-foot"></div>'
+          : '<div class="pdf-split"><div class="pdf-left"></div><div class="pdf-plan"><img src="annual-plan-2027.png" alt="" /></div></div><div class="pdf-foot"></div>';
         stage.appendChild(page);
         pages.push(page);
-        body = page.firstChild;
+        body = page.querySelector('.pdf-left, .pdf-body');
       };
       const overflow = () => body.scrollHeight > body.clientHeight + 1;
       // 넘치면 새 페이지로 옮겨서 넣음
@@ -876,7 +927,7 @@
         const items = groups[sec.key];
         if (!items.length) return;
         const head = `
-          <div class="pdf-sec"><span class="pdf-dot" style="background:${sec.pdf}"></span>${sec.label}<span class="pdf-cnt">${items.length}건</span></div>
+          <div class="pdf-sec" style="background:${sec.pdfBg}"><span style="color:${sec.pdf}">●</span>${sec.label}<span class="pdf-cnt">${items.length}건</span></div>
           ${pdfColsHtml()}`;
         items.forEach((t, i) => {
           // 제목 줄은 첫 일정과 붙여서 넣어 혼자 남지 않게 함. 다음 페이지로 이어지면 열 제목을 다시 표시
@@ -912,11 +963,14 @@
       try {
         await loadPdfFonts();
         const pages = buildPdfPages(stage);
+        // 연간계획표 이미지가 다 불러와진 뒤에 그림
+        await Promise.all([...stage.querySelectorAll('img')].map((img) => img.decode().catch(() => {})));
         const pdf = new window.jspdf.jsPDF({ unit: 'mm', format: 'a4', orientation: 'portrait', compress: true });
         for (let i = 0; i < pages.length; i++) {
-          const canvas = await window.html2canvas(pages[i], { scale: 2, backgroundColor: '#ffffff', logging: false });
+          // 연간계획표 글자가 뭉개지지 않도록 3배 해상도로 그림
+          const canvas = await window.html2canvas(pages[i], { scale: 3, backgroundColor: '#ffffff', logging: false });
           if (i > 0) pdf.addPage();
-          pdf.addImage(canvas.toDataURL('image/png'), 'PNG', 0, 0, 210, 297, undefined, 'FAST');
+          pdf.addImage(canvas.toDataURL('image/jpeg', 0.92), 'JPEG', 0, 0, 210, 297, undefined, 'FAST');
         }
         pdf.save(`미디어팀-체크리스트-${todayStamp()}.pdf`);
       } catch (err) {
@@ -931,6 +985,8 @@
     document.getElementById('printBtn').addEventListener('click', exportPdf);
 
     // ===== 시작 =====
+    // 이미지 전체를 맞췄을 때 글자를 읽을 만한 크기(너비 300px 이상)면 처음부터 전체 보기
+    zoom = fitWidth() >= 300 ? 'fit' : 100;
     applyZoom();
     // 계획표가 2027년이므로 올해가 2027이면 이번 달, 아니면 1월부터 보여줌
     requestAnimationFrame(() => {
